@@ -10,6 +10,21 @@ import Testing
 @Suite(.serialized)
 struct InputControllerTests {
     @Test
+    func updateControllerSettings_keepsZeroVibrationIntensity() {
+        let suiteName = "InputControllerTests.updateControllerSettings.keepsZeroVibrationIntensity"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        defaults.set(0.0, forKey: "stratix.controller.vibrationIntensity")
+
+        let settingsStore = SettingsStore(defaults: defaults)
+        let controller = InputController()
+        controller.updateControllerSettings(from: settingsStore)
+
+        // The slider's minimum must mean "weakest", never jump back to full strength.
+        #expect(controller.controllerSettings.vibrationIntensity == 0)
+    }
+
+    @Test
     func updateControllerSettings_clampsInvalidValues() {
         let suiteName = "InputControllerTests.updateControllerSettings.clampsInvalidValues"
         let defaults = UserDefaults(suiteName: suiteName)!

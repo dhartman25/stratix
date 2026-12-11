@@ -89,6 +89,9 @@ public final class GamepadHandler {
 
     /// Keep haptic engines alive per-locality; short-lived engines can drop pulses on some controllers.
     private var hapticEnginesByLocality: [String: CHHapticEngine] = [:]
+    /// The player currently driving each locality. Every new rumble report replaces it, so
+    /// successive reports never stack into a saturated, all-or-nothing rumble.
+    private var activeHapticPlayers: [String: any CHHapticPatternPlayer] = [:]
 
     private var leftTriggerAutoMode: ResolvedTriggerMode = .analogOnly
     private var rightTriggerAutoMode: ResolvedTriggerMode = .analogOnly
@@ -290,15 +293,22 @@ public final class GamepadHandler {
             (.leftTrigger,  report.leftTriggerMotorPercent),
             (.rightTrigger, report.rightTriggerMotorPercent),
         ]
+        let strength = settings.vibrationIntensity
 
+        // Each report is the game's full motor state: a motor at 0 means "stop now", so a zero
+        // stops that locality's rumble instead of being ignored and left running.
         var playedAnyLocality = false
-        for (locality, intensity) in pairs where intensity > 0.01 {
-            let scaledIntensity = max(0, min(1, intensity * settings.vibrationIntensity))
-            guard scaledIntensity > 0.01 else { continue }
-            guard supportedLocalities.contains(locality) else { continue }
+        var splitLocalitiesSupported = false
+        for (locality, rawIntensity) in pairs where supportedLocalities.contains(locality) {
+            splitLocalitiesSupported = true
+            let intensity = HapticsIntensityMapping.outputIntensity(raw: rawIntensity, strength: strength)
+            guard intensity > 0 else {
+                stopHaptics(locality: locality)
+                continue
+            }
             playedAnyLocality = playHaptics(
                 locality: locality,
-                intensity: scaledIntensity,
+                intensity: intensity,
                 durationSec: durationSec,
                 haptics: haptics,
                 verboseInputLogs: verboseInputLogs
@@ -307,24 +317,36 @@ public final class GamepadHandler {
 
         // Some controllers expose only default/all locality routing on tvOS.
         // Fall back to .default so DS4/Xbox still rumble even without split localities.
-        if !playedAnyLocality {
-            let fallbackIntensityRaw = max(
+        let allMotorsStopped = pairs.allSatisfy {
+            HapticsIntensityMapping.outputIntensity(raw: $0.1, strength: strength) == 0
+        }
+        guard !playedAnyLocality, !(splitLocalitiesSupported && allMotorsStopped) else { return }
+        let fallbackIntensity = HapticsIntensityMapping.outputIntensity(
+            raw: max(
                 report.leftMotorPercent,
                 report.rightMotorPercent,
                 report.leftTriggerMotorPercent,
                 report.rightTriggerMotorPercent
-            )
-            let fallbackIntensity = max(0, min(1, fallbackIntensityRaw * settings.vibrationIntensity))
-            guard fallbackIntensity > 0.01 else { return }
-            _ = playHaptics(
-                locality: .default,
-                intensity: fallbackIntensity,
-                durationSec: durationSec,
-                haptics: haptics,
-                verboseInputLogs: verboseInputLogs,
-                logPrefix: "fallback "
-            )
+            ),
+            strength: strength
+        )
+        guard fallbackIntensity > 0 else {
+            stopHaptics(locality: .default)
+            return
         }
+        _ = playHaptics(
+            locality: .default,
+            intensity: fallbackIntensity,
+            durationSec: durationSec,
+            haptics: haptics,
+            verboseInputLogs: verboseInputLogs,
+            logPrefix: "fallback "
+        )
+    }
+
+    private func stopHaptics(locality: GCHapticsLocality) {
+        guard let player = activeHapticPlayers.removeValue(forKey: locality.rawValue) else { return }
+        try? player.stop(atTime: CHHapticTimeImmediate)
     }
 
     private func playHaptics(
@@ -366,7 +388,13 @@ public final class GamepadHandler {
             return false
         }
 
-        try? player.start(atTime: CHHapticTimeImmediate)
+        stopHaptics(locality: locality)
+        do {
+            try player.start(atTime: CHHapticTimeImmediate)
+            activeHapticPlayers[locality.rawValue] = player
+        } catch {
+            return false
+        }
         if verboseInputLogs {
             print("[GamepadHaptics] \(logPrefix)played locality=\(locality.rawValue) intensity=\(String(format: "%.2f", intensity)) duration=\(String(format: "%.2f", durationSec))s")
         }
@@ -406,5 +434,22 @@ public final class GamepadHandler {
             rightThumb: .zero,
             triggers: .zero
         )
+    }
+}
+
+/// Maps the game's raw motor level and the user's strength setting to a CoreHaptics intensity.
+public enum HapticsIntensityMapping {
+    /// Below this the motors barely move but still buzz audibly, so treat it as off.
+    public static let minimumAudibleIntensity: Float = 0.02
+    /// >1 bends the curve so low and mid rumble stay gentle and only strong effects hit full force.
+    /// Game rumble levels are tuned for Xbox motors, which feel far stronger than linear through
+    /// CoreHaptics at low and mid values.
+    public static let responseExponent: Float = 1.6
+
+    public static func outputIntensity(raw: Float, strength: Float) -> Float {
+        let clampedRaw = max(0, min(1, raw))
+        let clampedStrength = max(0, min(1, strength))
+        let shaped = powf(clampedRaw, responseExponent) * clampedStrength
+        return shaped < minimumAudibleIntensity ? 0 : min(1, shaped)
     }
 }

@@ -141,11 +141,9 @@ public final class InputController {
         if settings.triggerSensitivity <= 0 {
             settings.triggerSensitivity = 0.5
         }
-        if settings.vibrationIntensity <= 0 {
-            settings.vibrationIntensity = 1.0
-        } else {
-            settings.vibrationIntensity = min(settings.vibrationIntensity, 1.0)
-        }
+        // 0 is a legitimate "as weak as possible" choice from the slider, not "unset": the
+        // registered default supplies 1.0 when the user never touched it.
+        settings.vibrationIntensity = Self.clampedVibrationIntensity(settings.vibrationIntensity)
         controllerSettings = settings
     }
 
@@ -208,9 +206,17 @@ public final class InputController {
 
     func routeVibration(_ report: VibrationReport, settingsStore: SettingsStore) {
         guard settingsStore.controller.vibrationEnabled else { return }
+        // Read strength live so a settings change applies to the very next rumble, mid-stream.
+        let strength = Self.clampedVibrationIntensity(Float(settingsStore.controller.vibrationIntensity))
+        controllerSettings.vibrationIntensity = strength
         for handler in gamepadHandlers.values {
+            handler.settings.vibrationIntensity = strength
             handler.sendHaptics(from: report)
         }
+    }
+
+    static func clampedVibrationIntensity(_ value: Float) -> Float {
+        value.isFinite ? max(0, min(1, value)) : 1.0
     }
 
     func injectNeutralGamepadFrame(index: UInt8 = 0) {

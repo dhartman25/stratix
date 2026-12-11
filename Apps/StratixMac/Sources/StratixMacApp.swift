@@ -21,7 +21,7 @@ struct StratixMacApp: App {
         }
         .defaultSize(width: 720, height: 520)
         .commands {
-            StreamCommands(streamController: coordinator.streamController)
+            StreamCommands(streamController: coordinator.streamController, settingsStore: coordinator.settingsStore)
         }
 
         // One stream window per console; closing it ends the stream (StreamView.onDisappear).

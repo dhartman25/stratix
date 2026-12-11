@@ -113,6 +113,7 @@ private struct StreamWindowBehavior: NSViewRepresentable {
 /// Menu commands for the active stream window.
 struct StreamCommands: Commands {
     let streamController: StreamController
+    let settingsStore: SettingsStore
 
     var body: some Commands {
         CommandMenu("Stream") {
@@ -120,6 +121,70 @@ struct StreamCommands: Commands {
                 streamController.requestOverlayToggle()
             }
             .keyboardShortcut("o", modifiers: [.command, .shift])
+
+            Divider()
+
+            Picker("Controller Vibration", selection: vibrationLevelBinding) {
+                ForEach(VibrationLevel.allCases) { level in
+                    Text(level.title).tag(level)
+                }
+            }
+            .pickerStyle(.inline)
         }
+    }
+
+    /// Reads and writes the shared controller settings; rumble picks the change up immediately.
+    private var vibrationLevelBinding: Binding<VibrationLevel> {
+        Binding(
+            get: {
+                let controller = settingsStore.controller
+                return VibrationLevel(enabled: controller.vibrationEnabled, intensity: controller.vibrationIntensity)
+            },
+            set: { level in
+                var controller = settingsStore.controller
+                controller.vibrationEnabled = level != .off
+                if let intensity = level.intensity {
+                    controller.vibrationIntensity = intensity
+                }
+                settingsStore.controller = controller
+            }
+        )
+    }
+}
+
+/// Preset rumble strengths offered in the Stream menu (maps to the same 0–1 intensity the
+/// Apple TV settings slider writes).
+enum VibrationLevel: String, CaseIterable, Identifiable {
+    case off, light, medium, strong, full
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .off: "Vibration Off"
+        case .light: "Light Vibration"
+        case .medium: "Medium Vibration"
+        case .strong: "Strong Vibration"
+        case .full: "Full Vibration"
+        }
+    }
+
+    var intensity: Double? {
+        switch self {
+        case .off: nil
+        case .light: 0.35
+        case .medium: 0.6
+        case .strong: 0.8
+        case .full: 1.0
+        }
+    }
+
+    init(enabled: Bool, intensity: Double) {
+        guard enabled else {
+            self = .off
+            return
+        }
+        let onLevels = Self.allCases.filter { $0 != .off }
+        self = onLevels.min { abs(($0.intensity ?? 0) - intensity) < abs(($1.intensity ?? 0) - intensity) } ?? .full
     }
 }
