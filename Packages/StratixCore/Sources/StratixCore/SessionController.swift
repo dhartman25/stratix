@@ -186,7 +186,7 @@ public final class SessionController {
     }
 
     /// Returns refreshed stream tokens, joining an existing refresh task when one is already running.
-    func refreshStreamTokens(logContext: String? = nil) async throws -> StreamTokens {
+    public func refreshStreamTokens(logContext: String? = nil) async throws -> StreamTokens {
         guard case .authenticated = authState else {
             throw SessionControllerError.unauthenticated
         }

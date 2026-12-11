@@ -210,15 +210,27 @@ public actor TokenStore {
         return legacyValue
     }
 
+    /// Writes a value, updating the existing item in place when there is one.
+    ///
+    /// Update-then-add rather than delete-then-add: on macOS a keychain item created by another
+    /// build of this app (same signing identity, different binary, e.g. a Debug build vs the
+    /// installed Release app) can be read and updated but not deleted (errSecInvalidOwnerEdit).
+    /// Deleting first silently failed there, the add then hit errSecDuplicateItem, and freshly
+    /// refreshed tokens were never persisted.
     private func save(key: String, value: String) throws {
         guard let data = value.data(using: .utf8) else { return }
 
-        delete(key: key)
+        let query = Self.baseQuery(key: key)
+        let updateStatus = SecItemUpdate(query as CFDictionary, [kSecValueData: data] as CFDictionary)
+        if updateStatus == errSecSuccess { return }
+        guard updateStatus == errSecItemNotFound else {
+            throw AuthError.networkError("Keychain update failed: \(updateStatus)")
+        }
 
-        var query = Self.baseQuery(key: key)
-        query[kSecValueData] = data
-        query[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
-        let status = SecItemAdd(query as CFDictionary, nil)
+        var addQuery = query
+        addQuery[kSecValueData] = data
+        addQuery[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlock
+        let status = SecItemAdd(addQuery as CFDictionary, nil)
         if status != errSecSuccess {
             throw AuthError.networkError("Keychain save failed: \(status)")
         }
@@ -230,12 +242,19 @@ public actor TokenStore {
         query[kSecMatchLimit] = kSecMatchLimitOne
         var item: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
-        guard status == errSecSuccess, let data = item as? Data else { return nil }
+        // An empty value is a tombstone left by `delete` for an item this binary may not remove.
+        guard status == errSecSuccess, let data = item as? Data, !data.isEmpty else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
     private func delete(key: String) {
-        SecItemDelete(Self.baseQuery(key: key) as CFDictionary)
+        let query = Self.baseQuery(key: key)
+        let status = SecItemDelete(query as CFDictionary)
+        if status == errSecInvalidOwnerEdit {
+            // Created by another build of this app: we may not delete it, but we can blank it so
+            // `load` treats it as absent (e.g. after Sign Out).
+            SecItemUpdate(query as CFDictionary, [kSecValueData: Data()] as CFDictionary)
+        }
     }
 
     /// Identifies one token's Keychain item.

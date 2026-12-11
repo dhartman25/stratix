@@ -19,9 +19,20 @@ struct MacConsoleListView: View {
         }
         .task {
             if consoleController.consoles.isEmpty {
-                await consoleController.refresh()
+                await loadConsoles()
             }
         }
+    }
+
+    /// Loads the console list, renewing the Xbox stream token once if the cached one was rejected.
+    /// Cached tokens expire after a few hours; at launch the list can be fetched with the stale
+    /// token before the background refresh lands, which surfaced as "HTTP 401".
+    private func loadConsoles() async {
+        await consoleController.refresh()
+        guard consoleController.lastError?.contains("401") == true else { return }
+        // Waits for the new token (joining the startup refresh if it is already in flight).
+        guard (try? await sessionController.refreshStreamTokens(logContext: "console_list_401")) != nil else { return }
+        await consoleController.refresh()
     }
 
     private var header: some View {
@@ -30,7 +41,7 @@ struct MacConsoleListView: View {
                 .font(.title2.bold())
             Spacer()
             Button {
-                Task { await consoleController.refresh() }
+                Task { await loadConsoles() }
             } label: {
                 Label("Refresh", systemImage: "arrow.clockwise")
             }
@@ -57,7 +68,7 @@ struct MacConsoleListView: View {
                      ?? "Turn on Remote Features on your Xbox (Settings › Devices & connections › Remote features) and set Power mode to Sleep.")
             } actions: {
                 Button("Try Again") {
-                    Task { await consoleController.refresh() }
+                    Task { await loadConsoles() }
                 }
             }
         } else {
