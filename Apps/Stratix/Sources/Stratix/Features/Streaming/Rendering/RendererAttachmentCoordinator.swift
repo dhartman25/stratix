@@ -3,6 +3,7 @@
 //
 
 import Foundation
+import OSLog
 import StratixCore
 import StratixModels
 import StreamingCore
@@ -22,6 +23,8 @@ import MetalKit
 #endif
 
 #if WEBRTC_AVAILABLE && (canImport(UIKit) || canImport(AppKit))
+private let rendererLogger = Logger(subsystem: "com.stratix.app", category: "VideoRenderer")
+
 @MainActor
 /// Owns the concrete renderer attachment lifecycle for a stream session's UIKit/AppKit surface.
 final class RendererAttachmentCoordinator: NSObject {
@@ -122,6 +125,8 @@ final class RendererAttachmentCoordinator: NSObject {
     let sampleBufferRenderer = SampleBufferDisplayRenderer()
     /// The only renderer attached to the track; it forwards to the sample-buffer or Metal one.
     private let pacingRenderer = FramePacingRenderer()
+    private var framePacing: FramePacingMode = .lowestLag
+    private var lastRendererLogAt: ContinuousClock.Instant?
     private let ladderPlanner = RenderLadderPlanner(
         resolver: UpscaleCapabilityResolver(probe: LiveUpscaleCapabilityProbe())
     )
@@ -286,6 +291,10 @@ final class RendererAttachmentCoordinator: NSObject {
         callbacks = configuration.callbacks
         upscalingEnabled = configuration.upscalingEnabled
         lowLatencyMode = configuration.lowLatencyMode
+        if framePacing != configuration.framePacing {
+            framePacing = configuration.framePacing
+            lastRendererLogAt = nil
+        }
         if let container {
             pacingRenderer.setMode(configuration.framePacing, view: container)
         }
@@ -518,6 +527,18 @@ final class RendererAttachmentCoordinator: NSObject {
         )
         reportRendererModeIfChanged(activeRung.rawName)
         reportRendererTelemetryIfChanged(snapshot)
+        logRendererTelemetry(snapshot)
+    }
+
+    /// Records pacing and drawing counters every few seconds, and right after a pacing change.
+    private func logRendererTelemetry(_ snapshot: StreamSurfaceModel.RendererTelemetrySnapshot) {
+        guard let framesDrawn = snapshot.framesDrawn, framesDrawn > 0 else { return }
+        let now = ContinuousClock.now
+        if let lastRendererLogAt, now - lastRendererLogAt < .seconds(5) { return }
+        lastRendererLogAt = now
+        func text(_ value: Double?) -> String { value.map { String(format: "%.1f", $0) } ?? "n/a" }
+        let summary = "pacing=\(framePacing.rawValue) pacingWaitMs=\(text(snapshot.pacingWaitMs)) pacingDrops=\(snapshot.framesDroppedByPacing ?? 0) renderer=\(activeRung.rawName) received=\(snapshot.framesReceived ?? 0) drawn=\(framesDrawn) coalesced=\(snapshot.framesDroppedByCoalescing ?? 0) renderMs=\(text(snapshot.renderLatencyMs))"
+        rendererLogger.notice("\(summary, privacy: .public)")
     }
 
     private func showOutputFamily(_ family: String) {

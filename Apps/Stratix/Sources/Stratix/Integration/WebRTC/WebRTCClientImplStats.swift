@@ -215,8 +215,14 @@ extension WebRTCClientImpl {
             let bufferString = metricsWindow.videoBufferDelayMs.map { String(format: "%.1f", $0) } ?? "n/a"
             let decodeString = metricsWindow.videoDecodeTimeMs.map { String(format: "%.1f", $0) } ?? "n/a"
             let summary = "frameWidth=\(widthString) frameHeight=\(heightString) fps=\(fpsString) codec=\(codecString) freezes=\(freezeString) freezeMs=\(freezeMsString) dropped=\(droppedString) bufferMs=\(bufferString) decodeMs=\(decodeString)"
+            let rttString = rttMs.map { String(format: "%.0f", $0) } ?? "n/a"
+            let jitterString = jitterMs.map { String(format: "%.1f", $0) } ?? "n/a"
+            let lostString = packetsLost.map(String.init) ?? "n/a"
+            let bitrateString = videoBitrateKbps.map(String.init) ?? "n/a"
+            let network = "rttMs=\(rttString) jitterMs=\(jitterString) packetsLost=\(lostString) kbps=\(bitrateString)"
             logVideoStats(summary)
-            videoStatsLogger.info("\(summary, privacy: .public)")
+            // Notice level is kept on disk, so a session can be reviewed afterwards.
+            videoStatsLogger.notice("\(summary, privacy: .public) \(network, privacy: .public)")
         }
 
         return StreamingStatsSnapshot(
