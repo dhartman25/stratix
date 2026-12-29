@@ -202,6 +202,7 @@
 		F0A1B2C3D4E5F60718293A74 /* MetalVideoRendererPresentationResources.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A1B2C3D4E5F60718293A75 /* MetalVideoRendererPresentationResources.swift */; };
 		F0A1B2C3D4E5F60718293A76 /* SampleBufferDisplayRendererLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A1B2C3D4E5F60718293A77 /* SampleBufferDisplayRendererLifecycle.swift */; };
 		F0A1B2C3D4E5F60718293A78 /* SampleBufferDisplayRendererPlainPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A1B2C3D4E5F60718293A79 /* SampleBufferDisplayRendererPlainPipeline.swift */; };
+		C10000000000000000000103 /* FramePacingRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000104 /* FramePacingRenderer.swift */; };
 		F0A1B2C3D4E5F60718293A80 /* WebRTCVideoSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A1B2C3D4E5F60718293A81 /* WebRTCVideoSurfaceView.swift */; };
 		F1E2D3C4B5A6978877665544 /* WebRTCVideoSurfaceViewBinderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E2D3C4B5A6978877665545 /* WebRTCVideoSurfaceViewBinderTests.swift */; };
 		F4A100000000000000000001 /* CloudLibraryStateSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A200000000000000000001 /* CloudLibraryStateSnapshot.swift */; };
@@ -485,6 +486,7 @@
 		F0A1B2C3D4E5F60718293A75 /* MetalVideoRendererPresentationResources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalVideoRendererPresentationResources.swift; sourceTree = "<group>"; };
 		F0A1B2C3D4E5F60718293A77 /* SampleBufferDisplayRendererLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleBufferDisplayRendererLifecycle.swift; sourceTree = "<group>"; };
 		F0A1B2C3D4E5F60718293A79 /* SampleBufferDisplayRendererPlainPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleBufferDisplayRendererPlainPipeline.swift; sourceTree = "<group>"; };
+		C10000000000000000000104 /* FramePacingRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FramePacingRenderer.swift; sourceTree = "<group>"; };
 		F0A1B2C3D4E5F60718293A81 /* WebRTCVideoSurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebRTCVideoSurfaceView.swift; sourceTree = "<group>"; };
 		F1E2D3C4B5A6978877665545 /* WebRTCVideoSurfaceViewBinderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WebRTCVideoSurfaceViewBinderTests.swift; sourceTree = "<group>"; };
 		F4A200000000000000000001 /* CloudLibraryStateSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLibraryStateSnapshot.swift; sourceTree = "<group>"; };
@@ -1243,6 +1245,7 @@
 				F0A1B2C3D4E5F60718293A71 /* SampleBufferDisplayRendererLowLatencySuperResolution.swift */,
 				F0A1B2C3D4E5F60718293A6D /* SampleBufferDisplayRendererLowLatencySupport.swift */,
 				F0A1B2C3D4E5F60718293A79 /* SampleBufferDisplayRendererPlainPipeline.swift */,
+				C10000000000000000000104 /* FramePacingRenderer.swift */,
 			);
 			path = Rendering;
 			sourceTree = "<group>";
@@ -1567,6 +1570,7 @@
 				AA0001000000000000000062 /* SampleBufferDisplayRenderer.swift in Sources */,
 				F0A1B2C3D4E5F60718293A76 /* SampleBufferDisplayRendererLifecycle.swift in Sources */,
 				F0A1B2C3D4E5F60718293A78 /* SampleBufferDisplayRendererPlainPipeline.swift in Sources */,
+				C10000000000000000000103 /* FramePacingRenderer.swift in Sources */,
 				B71000000000000000000004 /* RendererAttachmentCoordinator.swift in Sources */,
 				A30000000000000000000005 /* RendererContainerView.swift in Sources */,
 				A30000000000000000000006 /* SampleBufferDisplayView.swift in Sources */,

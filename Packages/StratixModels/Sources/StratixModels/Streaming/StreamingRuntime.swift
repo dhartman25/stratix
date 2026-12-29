@@ -14,6 +14,12 @@ public struct StreamingStatsSnapshot: Sendable, Equatable {
     public let decodeTimeMs: Double?
     public let packetsLost: Int?
     public let framesLost: Int?
+    /// Decoded or received frames WebRTC discarded before display, since the stream started.
+    public let framesDropped: Int?
+    public let videoFreezeCount: Int?
+    public let videoFreezeDurationMs: Double?
+    /// Average time recent frames waited in WebRTC's video buffer.
+    public let videoBufferDelayMs: Double?
     public let audioJitterMs: Double?
     public let audioPacketsLost: Int?
     public let audioBitrateKbps: Int?
@@ -55,6 +61,10 @@ public struct StreamingStatsSnapshot: Sendable, Equatable {
         decodeTimeMs: Double? = nil,
         packetsLost: Int? = nil,
         framesLost: Int? = nil,
+        framesDropped: Int? = nil,
+        videoFreezeCount: Int? = nil,
+        videoFreezeDurationMs: Double? = nil,
+        videoBufferDelayMs: Double? = nil,
         audioJitterMs: Double? = nil,
         audioPacketsLost: Int? = nil,
         audioBitrateKbps: Int? = nil,
@@ -95,6 +105,10 @@ public struct StreamingStatsSnapshot: Sendable, Equatable {
         self.decodeTimeMs = decodeTimeMs
         self.packetsLost = packetsLost
         self.framesLost = framesLost
+        self.framesDropped = framesDropped
+        self.videoFreezeCount = videoFreezeCount
+        self.videoFreezeDurationMs = videoFreezeDurationMs
+        self.videoBufferDelayMs = videoBufferDelayMs
         self.audioJitterMs = audioJitterMs
         self.audioPacketsLost = audioPacketsLost
         self.audioBitrateKbps = audioBitrateKbps

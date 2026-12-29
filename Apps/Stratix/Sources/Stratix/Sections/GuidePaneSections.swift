@@ -3,6 +3,7 @@
 //
 
 import SwiftUI
+import VideoRenderingKit
 import StratixCore
 import StratixModels
 
@@ -193,6 +194,7 @@ extension StreamGuideOverlayView {
                 GuidePickerRow(title: "Client Profile", selection: streamBinding(\.clientProfileOSName), options: ["Auto", "Android", "Windows", "Tizen"], wiringTag: wiringTag(for: "stream_profile"))
                 GuidePickerRow(title: "Resolution", selection: streamBinding(\.preferredResolution), options: ["720p", "1080p", "1440p"], wiringTag: wiringTag(for: "stream_resolution"))
                 GuidePickerRow(title: "Frame Rate", selection: streamBinding(\.preferredFPS), options: ["30", "60"], wiringTag: wiringTag(for: "stream_fps"))
+                GuidePickerRow(title: "Frame Pacing", selection: streamBinding(\.framePacing), options: FramePacingMode.allCases.map(\.rawValue), wiringTag: wiringTag(for: "stream_frame_pacing"))
                 GuideSliderRow(title: "Bitrate Cap", value: streamBinding(\.bitrateCapMbps), range: 4...100, formatter: { String(format: "%.0f Mbps", $0) }, wiringTag: wiringTag(for: "stream_bitrate_cap"))
                 GuideToggleRow(title: "Low Latency Mode", subtitle: "Prioritize responsiveness", isOn: streamBinding(\.lowLatencyMode), wiringTag: wiringTag(for: "stream_low_latency"))
                 GuideToggleRow(title: "Upscaling", subtitle: "Start safe on sample buffer, then promote after validation", isOn: streamBinding(\.upscalingEnabled), wiringTag: wiringTag(for: "stream_upscaling"))

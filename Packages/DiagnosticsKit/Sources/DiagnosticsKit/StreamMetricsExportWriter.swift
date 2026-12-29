@@ -137,6 +137,10 @@ private struct ExportStatsSnapshot: Encodable {
     let decodeTimeMs: Double?
     let packetsLost: Int?
     let framesLost: Int?
+    let framesDropped: Int?
+    let videoFreezeCount: Int?
+    let videoFreezeDurationMs: Double?
+    let videoBufferDelayMs: Double?
     let audioJitterMs: Double?
     let audioPacketsLost: Int?
     let audioBitrateKbps: Int?
@@ -178,6 +182,10 @@ private struct ExportStatsSnapshot: Encodable {
         self.decodeTimeMs = snapshot.decodeTimeMs
         self.packetsLost = snapshot.packetsLost
         self.framesLost = snapshot.framesLost
+        self.framesDropped = snapshot.framesDropped
+        self.videoFreezeCount = snapshot.videoFreezeCount
+        self.videoFreezeDurationMs = snapshot.videoFreezeDurationMs
+        self.videoBufferDelayMs = snapshot.videoBufferDelayMs
         self.audioJitterMs = snapshot.audioJitterMs
         self.audioPacketsLost = snapshot.audioPacketsLost
         self.audioBitrateKbps = snapshot.audioBitrateKbps

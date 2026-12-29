@@ -21,6 +21,7 @@ extension StreamOverlayDetailsPanel {
                     ("Upscaler", surfaceModel.activeRendererMode),
                     ("Render Delay", surfaceModel.renderLatencyMs.map { String(format: "%.1f ms", $0) } ?? "—")
                 ])
+                statRow(session.stats.videoSmoothnessItems)
                 if !overlayRendererDiagnostics.isEmpty {
                     statRow(overlayRendererDiagnostics)
                 }
@@ -117,6 +118,12 @@ extension StreamOverlayDetailsPanel {
         }
         if let framesLost = session.stats.framesLost {
             items.append(("Frame Loss", "\(framesLost)"))
+        }
+        if let wait = surfaceModel.pacingWaitMs {
+            items.append(("Pacing Wait", String(format: "%.1f ms", wait)))
+        }
+        if let dropped = surfaceModel.framesDroppedByPacing {
+            items.append(("Pacing Drops", "\(dropped)"))
         }
         return items
     }

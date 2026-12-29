@@ -3,11 +3,14 @@
 //
 
 import Foundation
+import OSLog
 import StratixModels
 import StreamingCore
 
 #if WEBRTC_AVAILABLE
 import WebRTC
+
+private let videoStatsLogger = Logger(subsystem: "com.stratix.app", category: "VideoStats")
 
 extension WebRTCClientImpl {
     public func collectStats() async -> StreamingStatsSnapshot {
@@ -28,6 +31,10 @@ extension WebRTCClientImpl {
         var jitterMs: Double?
         var packetsLost: Int?
         var framesLost: Int?
+        var framesDropped: Int?
+        var videoFreezeCount: Int?
+        var videoFreezeDurationMs: Double?
+        var videoTimingTotals = VideoTimingTotals()
         var rttMs: Double?
         var remoteInboundVideoRTTMs: Double?
         var remoteInboundAudioRTTMs: Double?
@@ -63,6 +70,15 @@ extension WebRTCClientImpl {
                     if let jitter = numericDouble(values["jitter"]) { jitterMs = jitter * 1000 }
                     packetsLost = numericInt(values["packetsLost"])
                     framesLost = numericInt(values["framesLost"])
+                    framesDropped = numericInt(values["framesDropped"])
+                    videoFreezeCount = numericInt(values["freezeCount"])
+                    videoFreezeDurationMs = numericDouble(values["totalFreezesDuration"]).map { $0 * 1000 }
+                    videoTimingTotals = VideoTimingTotals(
+                        framesDecoded: numericDouble(values["framesDecoded"]),
+                        decodeSeconds: numericDouble(values["totalDecodeTime"]),
+                        bufferDelaySeconds: numericDouble(values["jitterBufferDelay"]),
+                        bufferEmittedCount: numericDouble(values["jitterBufferEmittedCount"])
+                    )
                     videoBytesReceived = numericUInt64(values["bytesReceived"])
                     videoFrameWidth = numericInt(values["frameWidth"])
                     videoFrameHeight = numericInt(values["frameHeight"])
@@ -129,6 +145,7 @@ extension WebRTCClientImpl {
         let metricsWindow = statsStateBox.consumeMetricsWindow(
             videoBytesReceived: videoBytesReceived,
             videoStatsTimestamp: videoStatsTimestamp,
+            videoTimingTotals: videoTimingTotals,
             audioBytesReceived: audioBytesReceived,
             audioStatsTimestamp: audioStatsTimestamp,
             audioJitterBufferDelaySeconds: audioJitterBufferDelaySeconds,
@@ -192,7 +209,14 @@ extension WebRTCClientImpl {
             let heightString = videoFrameHeight.map(String.init) ?? "n/a"
             let fpsString = fps.map { String(format: "%.1f", $0) } ?? "n/a"
             let codecString = videoCodecMimeType ?? "n/a"
-            logVideoStats("frameWidth=\(widthString) frameHeight=\(heightString) fps=\(fpsString) codec=\(codecString)")
+            let freezeString = videoFreezeCount.map(String.init) ?? "n/a"
+            let freezeMsString = videoFreezeDurationMs.map { String(format: "%.0f", $0) } ?? "n/a"
+            let droppedString = framesDropped.map(String.init) ?? "n/a"
+            let bufferString = metricsWindow.videoBufferDelayMs.map { String(format: "%.1f", $0) } ?? "n/a"
+            let decodeString = metricsWindow.videoDecodeTimeMs.map { String(format: "%.1f", $0) } ?? "n/a"
+            let summary = "frameWidth=\(widthString) frameHeight=\(heightString) fps=\(fpsString) codec=\(codecString) freezes=\(freezeString) freezeMs=\(freezeMsString) dropped=\(droppedString) bufferMs=\(bufferString) decodeMs=\(decodeString)"
+            logVideoStats(summary)
+            videoStatsLogger.info("\(summary, privacy: .public)")
         }
 
         return StreamingStatsSnapshot(
@@ -200,8 +224,13 @@ extension WebRTCClientImpl {
             framesPerSecond: fps,
             roundTripTimeMs: rttMs,
             jitterMs: jitterMs,
+            decodeTimeMs: metricsWindow.videoDecodeTimeMs,
             packetsLost: packetsLost,
             framesLost: framesLost,
+            framesDropped: framesDropped,
+            videoFreezeCount: videoFreezeCount,
+            videoFreezeDurationMs: videoFreezeDurationMs,
+            videoBufferDelayMs: metricsWindow.videoBufferDelayMs,
             audioJitterMs: audioJitterMs,
             audioPacketsLost: audioPacketsLost,
             audioBitrateKbps: audioBitrateKbps,

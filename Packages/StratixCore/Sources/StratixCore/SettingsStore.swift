@@ -75,6 +75,8 @@ public final class SettingsStore {
         public var bitrateCapMbps: Double
         public var hdrEnabled: Bool
         public var lowLatencyMode: Bool
+        /// Raw value of `FramePacingMode`.
+        public var framePacing: String
         public var showStreamStats: Bool
         public var autoReconnect: Bool
         public var packetLossProtection: Bool
@@ -99,6 +101,7 @@ public final class SettingsStore {
             bitrateCapMbps: Double = 0,
             hdrEnabled: Bool = true,
             lowLatencyMode: Bool = true,
+            framePacing: String = "Lowest Lag",
             showStreamStats: Bool = false,
             autoReconnect: Bool = true,
             packetLossProtection: Bool = true,
@@ -122,6 +125,7 @@ public final class SettingsStore {
             self.bitrateCapMbps = bitrateCapMbps
             self.hdrEnabled = hdrEnabled
             self.lowLatencyMode = lowLatencyMode
+            self.framePacing = framePacing
             self.showStreamStats = showStreamStats
             self.autoReconnect = autoReconnect
             self.packetLossProtection = packetLossProtection
@@ -251,6 +255,7 @@ public final class SettingsStore {
         static let packetLossProtection = "guide.packet_loss_protection"
         static let regionOverride = "guide.region_override"
         static let upscalingEnabled = "guide.upscaling_enabled"
+        static let framePacing = "guide.frame_pacing"
         static let rendererMode = "guide.renderer_mode"
         static let sharpness = "guide.sharpness"
         static let saturation = "guide.saturation"
@@ -313,6 +318,7 @@ public final class SettingsStore {
         Key.bitrateCapMbps: 0.0,
         Key.hdrEnabled: true,
         Key.lowLatencyMode: true,
+        Key.framePacing: "Lowest Lag",
         Key.showStreamStats: false,
         Key.autoReconnect: true,
         Key.packetLossProtection: true,
@@ -533,6 +539,7 @@ public final class SettingsStore {
         defaults.set(value.bitrateCapMbps, forKey: Key.bitrateCapMbps)
         defaults.set(value.hdrEnabled, forKey: Key.hdrEnabled)
         defaults.set(value.lowLatencyMode, forKey: Key.lowLatencyMode)
+        defaults.set(value.framePacing, forKey: Key.framePacing)
         defaults.set(value.showStreamStats, forKey: Key.showStreamStats)
         defaults.set(value.autoReconnect, forKey: Key.autoReconnect)
         defaults.set(value.packetLossProtection, forKey: Key.packetLossProtection)
@@ -614,6 +621,7 @@ public final class SettingsStore {
             bitrateCapMbps: double(defaults, Key.bitrateCapMbps, fallback: 0),
             hdrEnabled: bool(defaults, Key.hdrEnabled, fallback: true),
             lowLatencyMode: bool(defaults, Key.lowLatencyMode, fallback: true),
+            framePacing: string(defaults, Key.framePacing, fallback: "Lowest Lag"),
             showStreamStats: bool(defaults, Key.showStreamStats, fallback: false),
             autoReconnect: bool(defaults, Key.autoReconnect, fallback: true),
             packetLossProtection: bool(defaults, Key.packetLossProtection, fallback: true),

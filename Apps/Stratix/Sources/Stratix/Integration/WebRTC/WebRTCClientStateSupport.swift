@@ -162,6 +162,7 @@ final class WebRTCClientStateBox: Sendable {
 }
 
 struct WebRTCClientStatsState: Sendable {
+    var videoTiming = VideoTimingWindow()
     var lastVideoBytesReceived: UInt64 = 0
     var lastVideoStatsTimestamp: TimeInterval = 0
     var lastVideoStatsLogTimestamp: TimeInterval = 0
@@ -176,6 +177,8 @@ struct WebRTCClientStatsState: Sendable {
 }
 
 struct WebRTCClientStatsWindow: Sendable {
+    var videoDecodeTimeMs: Double?
+    var videoBufferDelayMs: Double?
     var videoBitrateKbps: Int?
     var audioBitrateKbps: Int?
     var audioJitterBufferWindowDelayMs: Double?
@@ -213,6 +216,7 @@ final class WebRTCClientStatsStateBox: Sendable {
     func consumeMetricsWindow(
         videoBytesReceived: UInt64?,
         videoStatsTimestamp: TimeInterval?,
+        videoTimingTotals: VideoTimingTotals = VideoTimingTotals(),
         audioBytesReceived: UInt64?,
         audioStatsTimestamp: TimeInterval?,
         audioJitterBufferDelaySeconds: Double?,
@@ -222,6 +226,7 @@ final class WebRTCClientStatsStateBox: Sendable {
     ) -> WebRTCClientStatsWindow {
         state.withLock { state in
             var window = WebRTCClientStatsWindow()
+            (window.videoDecodeTimeMs, window.videoBufferDelayMs) = state.videoTiming.consume(videoTimingTotals)
 
             if let bytes = videoBytesReceived, let timestamp = videoStatsTimestamp {
                 if state.lastVideoStatsTimestamp > 0, timestamp > state.lastVideoStatsTimestamp {

@@ -6,6 +6,7 @@
 import AppKit
 import SwiftUI
 import StratixCore
+import VideoRenderingKit
 import XCloudAPI
 
 struct MacStreamWindowView: View {
@@ -124,6 +125,18 @@ struct StreamCommands: Commands {
 
             Divider()
 
+            Picker("Frame Pacing", selection: streamBinding(\.framePacing)) {
+                ForEach(FramePacingMode.allCases, id: \.rawValue) { mode in
+                    Text(mode.rawValue).tag(mode.rawValue)
+                }
+            }
+            .pickerStyle(.inline)
+
+            Toggle("Show Stream Stats", isOn: streamBinding(\.showStreamStats))
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+
+            Divider()
+
             Picker("Controller Vibration", selection: vibrationLevelBinding) {
                 ForEach(VibrationLevel.allCases) { level in
                     Text(level.title).tag(level)
@@ -131,6 +144,18 @@ struct StreamCommands: Commands {
             }
             .pickerStyle(.inline)
         }
+    }
+
+    /// Reads and writes one stream setting; pacing and stats changes apply to a running stream.
+    private func streamBinding<Value>(_ keyPath: WritableKeyPath<SettingsStore.StreamSettings, Value>) -> Binding<Value> {
+        Binding(
+            get: { settingsStore.stream[keyPath: keyPath] },
+            set: { newValue in
+                var stream = settingsStore.stream
+                stream[keyPath: keyPath] = newValue
+                settingsStore.stream = stream
+            }
+        )
     }
 
     /// Reads and writes the shared controller settings; rumble picks the change up immediately.

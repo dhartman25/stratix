@@ -17,6 +17,7 @@ enum GuideSettingCatalog {
         .init(id: "stream_fps", title: "Frame Rate", wiringState: .appliedNow, scope: .stream, defaultValue: "60", description: "Preferred output frame rate."),
         .init(id: "stream_bitrate_cap", title: "Bitrate Cap", wiringState: .appliedNow, scope: .stream, defaultValue: "15 Mbps", description: "SDP video bitrate cap."),
         .init(id: "stream_low_latency", title: "Low Latency Mode", wiringState: .appliedNow, scope: .stream, defaultValue: "On", description: "Latency-first transport tuning."),
+        .init(id: "stream_frame_pacing", title: "Frame Pacing", wiringState: .appliedNow, scope: .stream, defaultValue: "Lowest Lag", description: "Show frames immediately, or one per display refresh for smoother motion."),
         .init(id: "stream_upscaling", title: "Upscaling", wiringState: .appliedNow, scope: .stream, defaultValue: "On", description: "Start on sample buffer, then promote after runtime validation."),
         .init(id: "stream_packet_loss_protection", title: "Packet Loss Protection", wiringState: .savedOnly, scope: .stream, defaultValue: "On", description: "Saved preference; runtime wiring not active."),
         .init(id: "stream_auto_reconnect", title: "Auto Reconnect", wiringState: .appliedNow, scope: .stream, defaultValue: "On", description: "Reconnect stream after transport drop."),
@@ -63,7 +64,7 @@ enum GuideSettingCatalog {
     /// The subset of settings that should appear in the live guide UI.
     static let visibleGuideSettingIDs: Set<String> = [
         "stream_quality", "stream_codec", "stream_profile", "stream_resolution", "stream_fps",
-        "stream_bitrate_cap", "stream_low_latency", "stream_upscaling", "stream_packet_loss_protection",
+        "stream_bitrate_cap", "stream_low_latency", "stream_frame_pacing", "stream_upscaling", "stream_packet_loss_protection",
         "stream_auto_reconnect", "stream_stats",
         "controller_vibration", "controller_swap_ab", "controller_invert_y",
         "controller_deadzone", "controller_trigger_sensitivity", "controller_trigger_mode", "controller_sensitivity_boost",

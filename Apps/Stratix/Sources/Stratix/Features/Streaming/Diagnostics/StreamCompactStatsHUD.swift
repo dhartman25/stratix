@@ -75,6 +75,7 @@ struct StreamCompactStatsHUD: View {
                 ("Upscaler", surfaceModel.activeRendererMode),
                 ("Render Delay", surfaceModel.renderLatencyMs.map { String(format: "%.1f ms", $0) } ?? "—")
             ])
+            hudRow(session.stats.videoSmoothnessItems)
             if !rendererDiagnosticsItems.isEmpty {
                 hudRow(rendererDiagnosticsItems)
             }
@@ -141,6 +142,12 @@ struct StreamCompactStatsHUD: View {
         if let framesLost = session.stats.framesLost {
             items.append(("Frame Loss", "\(framesLost)"))
         }
+        if let wait = surfaceModel.pacingWaitMs {
+            items.append(("Pacing Wait", String(format: "%.1f ms", wait)))
+        }
+        if let dropped = surfaceModel.framesDroppedByPacing {
+            items.append(("Pacing Drops", "\(dropped)"))
+        }
         return items
     }
 
@@ -193,5 +200,21 @@ struct StreamCompactStatsHUD: View {
             return compact
         }
         return String(compact.prefix(33)) + "..."
+    }
+}
+
+extension StreamingStatsSnapshot {
+    /// Labels and values describing video smoothness, shared by the compact HUD and overlay card.
+    var videoSmoothnessItems: [(String, String)] {
+        let freezes = videoFreezeCount.map { count in
+            guard count > 0, let durationMs = videoFreezeDurationMs else { return "\(count)" }
+            return String(format: "%d (%.1f s)", count, durationMs / 1_000)
+        }
+        return [
+            ("Freezes", freezes ?? "—"),
+            ("Dropped Frames", framesDropped.map(String.init) ?? "—"),
+            ("Video Buffer", videoBufferDelayMs.map { String(format: "%.0f ms", $0) } ?? "—"),
+            ("Decode", decodeTimeMs.map { String(format: "%.1f ms", $0) } ?? "—")
+        ]
     }
 }

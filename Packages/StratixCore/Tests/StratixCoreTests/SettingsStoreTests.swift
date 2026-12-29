@@ -188,6 +188,21 @@ struct SettingsStoreTests {
     }
 
     @Test
+    func framePacingDefaultsToLowestLagAndRoundTrips() {
+        let suiteName = "SettingsStoreTests.framePacingRoundTrips"
+        let suite = UserDefaults(suiteName: suiteName)!
+        suite.removePersistentDomain(forName: suiteName)
+
+        let store = SettingsStore(defaults: suite)
+        #expect(store.stream.framePacing == "Lowest Lag")
+        var stream = store.stream
+        stream.framePacing = "Smoothest"
+        store.stream = stream
+
+        #expect(SettingsStore(defaults: suite).stream.framePacing == "Smoothest")
+    }
+
+    @Test
     func diagnostics_upscalingFloorBehaviorRoundTrips() {
         let suiteName = "SettingsStoreTests.diagnostics.upscalingFloorBehaviorRoundTrips"
         let suite = UserDefaults(suiteName: suiteName)!

@@ -26,6 +26,9 @@ final class StreamSurfaceModel {
         let eligibleRungs: [String]
         let deadRungs: [String]
         let lastError: String?
+        /// Average time frames wait for a display refresh; nil unless frame pacing is on.
+        var pacingWaitMs: Double? = nil
+        var framesDroppedByPacing: Int? = nil
 
         /// Baseline snapshot used when the renderer has no live telemetry to publish.
         static let cleared = RendererTelemetrySnapshot(
@@ -75,6 +78,8 @@ final class StreamSurfaceModel {
     var eligibleRungs: [String] { diagnostics.telemetry.eligibleRungs }
     var deadRungs: [String] { diagnostics.telemetry.deadRungs }
     var lastError: String? { diagnostics.telemetry.lastError }
+    var pacingWaitMs: Double? { diagnostics.telemetry.pacingWaitMs }
+    var framesDroppedByPacing: Int? { diagnostics.telemetry.framesDroppedByPacing }
     var hasRenderedFirstFrame: Bool { diagnostics.hasRenderedFirstFrame }
 
     /// Updates the currently attached video track.
@@ -117,7 +122,9 @@ final class StreamSurfaceModel {
             outputFamily: diagnostics.telemetry.outputFamily,
             eligibleRungs: diagnostics.telemetry.eligibleRungs,
             deadRungs: diagnostics.telemetry.deadRungs,
-            lastError: details
+            lastError: details,
+            pacingWaitMs: diagnostics.telemetry.pacingWaitMs,
+            framesDroppedByPacing: diagnostics.telemetry.framesDroppedByPacing
         )
     }
 

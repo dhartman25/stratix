@@ -33,7 +33,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		BB0000000000000000000005 /* Stratix.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Stratix.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000000000000000000005 /* Stratix for Mac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Stratix for Mac.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB0000000000000000000B01 /* WebRTC.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = WebRTC.xcframework; path = ../../ThirdParty/WebRTC/WebRTC.xcframework; sourceTree = "<group>"; };
 		BB0000000000000000000B02 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -65,8 +65,8 @@
 				SideRailAccountCluster.swift,
 				SideRailActionList.swift,
 				SideRailFocusCoordinator.swift,
-				SideRailNavList.swift,
 				SideRailNavigationView.swift,
+				SideRailNavList.swift,
 				StratixBranding.swift,
 			);
 			target = BB0000000000000000000006 /* StratixMac */;
@@ -166,7 +166,7 @@
 		BB0000000000000000000003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				BB0000000000000000000005 /* Stratix.app */,
+				BB0000000000000000000005 /* Stratix for Mac.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -234,7 +234,7 @@
 				BB0000000000000000003007 /* VideoRenderingKit */,
 			);
 			productName = StratixMac;
-			productReference = BB0000000000000000000005 /* Stratix.app */;
+			productReference = BB0000000000000000000005 /* Stratix for Mac.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -364,8 +364,8 @@
 				MARKETING_VERSION = 1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -DWEBRTC_AVAILABLE";
 				PRODUCT_BUNDLE_IDENTIFIER = com.donhartman.stratix.mac;
-				PRODUCT_NAME = "Stratix for Mac";
 				PRODUCT_MODULE_NAME = StratixMac;
+				PRODUCT_NAME = "Stratix for Mac";
 				SWIFT_OBJC_BRIDGING_HEADER = "../Stratix/Stratix/Stratix-Bridging-Header.h";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.2;
@@ -390,8 +390,8 @@
 				MARKETING_VERSION = 1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) -DWEBRTC_AVAILABLE";
 				PRODUCT_BUNDLE_IDENTIFIER = com.donhartman.stratix.mac;
-				PRODUCT_NAME = "Stratix for Mac";
 				PRODUCT_MODULE_NAME = StratixMac;
+				PRODUCT_NAME = "Stratix for Mac";
 				SWIFT_OBJC_BRIDGING_HEADER = "../Stratix/Stratix/Stratix-Bridging-Header.h";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.2;

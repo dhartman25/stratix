@@ -46,7 +46,7 @@ struct StreamGuideOverlayStateTests {
             definitionsByScope: GuideSettingCatalog.guideSettingDefinitionsByScope
         )
 
-        #expect(summary == "10 applied now • 1 saved only")
+        #expect(summary == "11 applied now • 1 saved only")
     }
 
     @Test

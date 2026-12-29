@@ -44,6 +44,7 @@ final class RendererAttachmentCoordinator: NSObject {
     struct Configuration {
         var upscalingEnabled: Bool
         var lowLatencyMode: Bool
+        var framePacing: FramePacingMode
         var frameProbeEnabled: Bool
         var hdrEnabled: Bool
         var floorBehavior: RenderLadderFloorBehavior
@@ -65,6 +66,7 @@ final class RendererAttachmentCoordinator: NSObject {
             return Self(
                 upscalingEnabled: settingsStore.stream.upscalingEnabled,
                 lowLatencyMode: settingsStore.stream.lowLatencyMode,
+                framePacing: FramePacingMode(settingValue: settingsStore.stream.framePacing),
                 frameProbeEnabled: settingsStore.diagnostics.frameProbe,
                 hdrEnabled: settingsStore.stream.hdrEnabled,
                 floorBehavior: floorBehavior,
@@ -118,6 +120,8 @@ final class RendererAttachmentCoordinator: NSObject {
     private var frameProbeEnabled = false
     private var isFrameProbeAttached = false
     let sampleBufferRenderer = SampleBufferDisplayRenderer()
+    /// The only renderer attached to the track; it forwards to the sample-buffer or Metal one.
+    private let pacingRenderer = FramePacingRenderer()
     private let ladderPlanner = RenderLadderPlanner(
         resolver: UpscaleCapabilityResolver(probe: LiveUpscaleCapabilityProbe())
     )
@@ -236,8 +240,9 @@ final class RendererAttachmentCoordinator: NSObject {
 
     /// Tears down attached renderers and clears the cached session state.
     func clear() {
+        attachedTrack?.remove(pacingRenderer)
+        pacingRenderer.stop()
         if let metalRenderer {
-            attachedTrack?.remove(metalRenderer)
             metalRenderer.onTelemetry = nil
             metalRenderer.onCandidateReady = nil
             metalRenderer.onCandidateFailed = nil
@@ -248,7 +253,6 @@ final class RendererAttachmentCoordinator: NSObject {
             attachedTrack?.remove(frameProbe)
             isFrameProbeAttached = false
         }
-        attachedTrack?.remove(sampleBufferRenderer)
         sampleBufferRenderer.reset()
         sampleBufferRenderer.onDecodeFailure = nil
         sampleBufferRenderer.onTelemetry = nil
@@ -282,6 +286,9 @@ final class RendererAttachmentCoordinator: NSObject {
         callbacks = configuration.callbacks
         upscalingEnabled = configuration.upscalingEnabled
         lowLatencyMode = configuration.lowLatencyMode
+        if let container {
+            pacingRenderer.setMode(configuration.framePacing, view: container)
+        }
         floorBehavior = configuration.floorBehavior
         setFrameProbeEnabled(configuration.frameProbeEnabled)
         sampleBufferRenderer.hdrEnabled = configuration.hdrEnabled
@@ -489,6 +496,7 @@ final class RendererAttachmentCoordinator: NSObject {
             }
             return baseSnapshot.processingStatus
         }()
+        let pacing = pacingRenderer.telemetry
         let snapshot = StreamSurfaceModel.RendererTelemetrySnapshot(
             framesReceived: baseSnapshot.framesReceived,
             framesDrawn: baseSnapshot.framesDrawn,
@@ -504,7 +512,9 @@ final class RendererAttachmentCoordinator: NSObject {
             outputFamily: outputFamily,
             eligibleRungs: ladderPlan?.eligibleRungs.map(\.rawName) ?? [],
             deadRungs: deadRungs.map(\.rawName).sorted(),
-            lastError: baseSnapshot.lastError ?? lastFallbackReason
+            lastError: baseSnapshot.lastError ?? lastFallbackReason,
+            pacingWaitMs: pacing?.averageWaitMs,
+            framesDroppedByPacing: pacing?.framesDropped
         )
         reportRendererModeIfChanged(activeRung.rawName)
         reportRendererTelemetryIfChanged(snapshot)
@@ -635,10 +645,7 @@ final class RendererAttachmentCoordinator: NSObject {
 
         if trackChanged {
             if let attachedTrack {
-                attachedTrack.remove(sampleBufferRenderer)
-                if let metalRenderer {
-                    attachedTrack.remove(metalRenderer)
-                }
+                attachedTrack.remove(pacingRenderer)
                 if isFrameProbeAttached {
                     attachedTrack.remove(frameProbe)
                     isFrameProbeAttached = false
@@ -663,10 +670,7 @@ final class RendererAttachmentCoordinator: NSObject {
 
     private func updateAttachedRendererFamily() {
         guard let attachedTrack else { return }
-        attachedTrack.remove(sampleBufferRenderer)
-        if let metalRenderer {
-            attachedTrack.remove(metalRenderer)
-        }
+        attachedTrack.remove(pacingRenderer)
         let wantsMetalAttachment: Bool = {
             guard upscalingEnabled else { return false }
             switch pendingRung ?? activeRung {
@@ -677,10 +681,12 @@ final class RendererAttachmentCoordinator: NSObject {
             }
         }()
         if wantsMetalAttachment, let metalRenderer {
-            attachedTrack.add(metalRenderer)
+            pacingRenderer.setTarget(metalRenderer)
         } else {
-            attachedTrack.add(sampleBufferRenderer)
+            pacingRenderer.setTarget(sampleBufferRenderer)
         }
+        // Re-adding makes WebRTC send the frame size again, which a new target needs.
+        attachedTrack.add(pacingRenderer)
 
         if isFrameProbeAttached {
             attachedTrack.remove(frameProbe)
