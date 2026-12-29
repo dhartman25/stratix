@@ -116,3 +116,56 @@ struct FramePacingRendererTests {
     }
 }
 #endif
+
+#if WEBRTC_AVAILABLE
+import StratixModels
+
+@Suite
+struct MainProfileNegotiationTests {
+    /// Returns the H.264 payload types in the video section, in preference order, with profiles.
+    private func h264Profiles(in sdp: String) -> [(payload: String, profile: String)] {
+        let lines = sdp.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+        let payloads = lines.first { $0.hasPrefix("m=video") }?.components(separatedBy: " ").dropFirst(3) ?? []
+        return payloads.compactMap { payload in
+            guard let line = lines.first(where: { $0.hasPrefix("a=fmtp:\(payload) ") }),
+                  let range = line.range(of: "profile-level-id=") else { return nil }
+            return (payload, String(line[range.upperBound...].prefix(6)))
+        }
+    }
+
+    @Test
+    func offersMainProfileFirstAndAcceptsAnAnswerThatPicksIt() async throws {
+        let client = WebRTCClientImpl()
+        client.applyH264CodecPreferences()
+        let offer = try await client.createOffer()
+        let offered = h264Profiles(in: offer.sdp)
+        let main = try #require(offered.first)
+        #expect(main.profile.hasPrefix("4d00"))
+        #expect(offered.contains { $0.profile.hasPrefix("42e0") })
+        try await client.setLocalDescription(offer)
+
+        // Build an answer the way the console does: keep one H.264 payload, sending only.
+        let factory = RTCPeerConnectionFactory(
+            encoderFactory: RTCDefaultVideoEncoderFactory(),
+            decoderFactory: RTCDefaultVideoDecoderFactory()
+        )
+        let config = RTCConfiguration()
+        config.sdpSemantics = .unifiedPlan
+        let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
+        let peer = try #require(factory.peerConnection(with: config, constraints: constraints, delegate: nil))
+        defer { peer.close() }
+        try await peer.setRemoteDescription(RTCSessionDescription(type: .offer, sdp: offer.sdp))
+        let answer = try await peer.answer(for: constraints).sdp
+        let picked = try #require(h264Profiles(in: answer).first)
+        let mainAnswer = answer
+            .replacingOccurrences(of: "SAVPF \(picked.payload)", with: "SAVPF \(main.payload)")
+            .replacingOccurrences(of: "a=rtpmap:\(picked.payload) ", with: "a=rtpmap:\(main.payload) ")
+            .replacingOccurrences(of: "a=rtcp-fb:\(picked.payload) ", with: "a=rtcp-fb:\(main.payload) ")
+            .replacingOccurrences(of: "a=fmtp:\(picked.payload) ", with: "a=fmtp:\(main.payload) ")
+            .replacingOccurrences(of: "apt=\(picked.payload)", with: "apt=\(main.payload)")
+            .replacingOccurrences(of: picked.profile, with: main.profile)
+        #expect(h264Profiles(in: mainAnswer).first?.profile == main.profile)
+        try await client.setRemoteDescription(SessionDescription(type: .answer, sdp: mainAnswer))
+    }
+}
+#endif

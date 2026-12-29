@@ -151,7 +151,7 @@ public final class WebRTCClientImpl: NSObject, WebRTCBridge, @unchecked Sendable
         }
 #endif
         let encoderFactory = RTCDefaultVideoEncoderFactory()
-        let decoderFactory = RTCDefaultVideoDecoderFactory()
+        let decoderFactory = MainProfileVideoDecoderFactory()
         self.factory = RTCPeerConnectionFactory(
             encoderFactory: encoderFactory,
             decoderFactory: decoderFactory
@@ -204,6 +204,28 @@ enum WebRTCError: Error, LocalizedError {
         case .dataChannelSendRejected(let channelKind, let readyStateRawValue, let bufferedAmount):
             return "Data channel '\(channelKind)' send rejected (readyState=\(readyStateRawValue), bufferedAmount=\(bufferedAmount))"
         }
+    }
+}
+
+/// Adds H.264 Main profile, listed first, to the codecs WebRTC offers on Apple platforms.
+///
+/// VideoToolbox decodes Main profile, but WebRTC only advertises Constrained High and Constrained
+/// Baseline. Consoles don't pick the former, so without this they fall back to Baseline.
+final class MainProfileVideoDecoderFactory: NSObject, RTCVideoDecoderFactory {
+    private static let profileKey = "profile-level-id"
+    private let base = RTCDefaultVideoDecoderFactory()
+
+    func createDecoder(_ info: RTCVideoCodecInfo) -> (any RTCVideoDecoder)? {
+        base.createDecoder(info)
+    }
+
+    func supportedCodecs() -> [RTCVideoCodecInfo] {
+        let codecs = base.supportedCodecs()
+        guard let h264 = codecs.first(where: { $0.parameters[Self.profileKey] != nil }),
+              let level = h264.parameters[Self.profileKey]?.suffix(2) else { return codecs }
+        var parameters = h264.parameters
+        parameters[Self.profileKey] = "4d00\(level)"
+        return [RTCVideoCodecInfo(name: h264.name, parameters: parameters)] + codecs
     }
 }
 
